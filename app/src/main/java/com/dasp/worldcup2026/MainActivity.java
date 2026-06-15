@@ -236,9 +236,60 @@ public final class MainActivity extends Activity {
         TextView date = text(fixture.statusLine(), 13, fixture.isLive() ? R.color.accent_dark : R.color.muted, false);
         card.addView(date, matchWrap());
 
-        TextView match = text(fixture.scoreTitle(), 18, R.color.ink, true);
-        match.setPadding(0, dp(4), 0, dp(4));
-        card.addView(match, matchWrap());
+        // Match row: [🏳 HomeTeam  X]  [–]  [Y  AwayTeam 🏳]
+        // Left and right views share equal weight so the separator stays exactly centred.
+        LinearLayout matchRow = new LinearLayout(this);
+        matchRow.setOrientation(LinearLayout.HORIZONTAL);
+        matchRow.setGravity(Gravity.CENTER_VERTICAL);
+        matchRow.setPadding(0, dp(6), 0, dp(6));
+
+        String homeFlag = FlagEmoji.forTeam(fixture.homeName);
+        String awayFlag = FlagEmoji.forTeam(fixture.awayName);
+        String home = fixture.homeName.isEmpty() ? "TBD" : fixture.homeName;
+        String away = fixture.awayName.isEmpty() ? "TBD" : fixture.awayName;
+
+        String homeText, awayText, sepText;
+        if (fixture.homeGoals >= 0 && fixture.awayGoals >= 0) {
+            homeText = (homeFlag.isEmpty() ? "" : homeFlag + "  ") + home + "  " + fixture.homeGoals;
+            sepText  = "\u2013"; // en-dash
+            awayText = fixture.awayGoals + "  " + away + (awayFlag.isEmpty() ? "" : "  " + awayFlag);
+        } else {
+            homeText = (homeFlag.isEmpty() ? "" : homeFlag + "  ") + home;
+            sepText  = "vs";
+            awayText = away + (awayFlag.isEmpty() ? "" : "  " + awayFlag);
+        }
+
+        TextView homeView = new TextView(this);
+        homeView.setText(homeText);
+        homeView.setTextSize(16);
+        homeView.setTextColor(color(R.color.ink));
+        homeView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        homeView.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        homeView.setSingleLine(true);
+        homeView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        matchRow.addView(homeView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView sepView = new TextView(this);
+        sepView.setText(sepText);
+        sepView.setTextSize(16);
+        sepView.setTextColor(color(R.color.ink));
+        sepView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        sepView.setGravity(Gravity.CENTER);
+        sepView.setPadding(dp(8), 0, dp(8), 0);
+        matchRow.addView(sepView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView awayView = new TextView(this);
+        awayView.setText(awayText);
+        awayView.setTextSize(16);
+        awayView.setTextColor(color(R.color.ink));
+        awayView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        awayView.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        awayView.setSingleLine(true);
+        awayView.setEllipsize(android.text.TextUtils.TruncateAt.START);
+        matchRow.addView(awayView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+
+        card.addView(matchRow, matchWrap());
 
         TextView location = text(fixture.locationLine(), 13, R.color.muted, false);
         card.addView(location, matchWrap());
