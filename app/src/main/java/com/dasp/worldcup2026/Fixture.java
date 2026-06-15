@@ -1,10 +1,14 @@
 package com.dasp.worldcup2026;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -12,6 +16,7 @@ final class Fixture {
     final long id;
     final long timestampSeconds;
     final String round;
+    final String group;
     final String venue;
     final String city;
     final String homeName;
@@ -21,11 +26,14 @@ final class Fixture {
     final String statusShort;
     final String statusLong;
     final int elapsed;
+    final List<GoalEvent> homeScorers;
+    final List<GoalEvent> awayScorers;
 
     Fixture(
             long id,
             long timestampSeconds,
             String round,
+            String group,
             String venue,
             String city,
             String homeName,
@@ -34,11 +42,14 @@ final class Fixture {
             int awayGoals,
             String statusShort,
             String statusLong,
-            int elapsed
+            int elapsed,
+            List<GoalEvent> homeScorers,
+            List<GoalEvent> awayScorers
     ) {
         this.id = id;
         this.timestampSeconds = timestampSeconds;
         this.round = clean(round);
+        this.group = clean(group);
         this.venue = clean(venue);
         this.city = clean(city);
         this.homeName = clean(homeName);
@@ -48,6 +59,8 @@ final class Fixture {
         this.statusShort = clean(statusShort);
         this.statusLong = clean(statusLong);
         this.elapsed = elapsed;
+        this.homeScorers = homeScorers != null ? homeScorers : new ArrayList<GoalEvent>();
+        this.awayScorers = awayScorers != null ? awayScorers : new ArrayList<GoalEvent>();
     }
 
     static Fixture fromOpenFootballJson(JSONObject item) {
@@ -55,7 +68,7 @@ final class Fixture {
         int homeGoals = -1;
         int awayGoals = -1;
         if (score != null) {
-            org.json.JSONArray fullTime = score.optJSONArray("ft");
+            JSONArray fullTime = score.optJSONArray("ft");
             if (fullTime != null && fullTime.length() >= 2) {
                 homeGoals = fullTime.optInt(0, -1);
                 awayGoals = fullTime.optInt(1, -1);
@@ -66,6 +79,7 @@ final class Fixture {
                 item.optLong("num", stableId(item)),
                 parseTimestamp(item.optString("date"), item.optString("time")),
                 item.optString("round"),
+                item.optString("group"),
                 item.optString("ground"),
                 "",
                 item.optString("team1"),
@@ -74,7 +88,9 @@ final class Fixture {
                 awayGoals,
                 homeGoals >= 0 && awayGoals >= 0 ? "FT" : "NS",
                 homeGoals >= 0 && awayGoals >= 0 ? "Match Finished" : "Not Started",
-                0
+                0,
+                parseGoals(item.optJSONArray("goals1")),
+                parseGoals(item.optJSONArray("goals2"))
         );
     }
 
@@ -144,6 +160,24 @@ final class Fixture {
 
     boolean isUpcoming() {
         return !isLive() && !isFinished();
+    }
+
+    private static List<GoalEvent> parseGoals(JSONArray array) {
+        List<GoalEvent> list = new ArrayList<>();
+        if (array == null) return list;
+        for (int i = 0; i < array.length(); i++) {
+            try {
+                JSONObject g = array.getJSONObject(i);
+                list.add(new GoalEvent(
+                        g.optString("name"),
+                        g.optString("minute"),
+                        g.optBoolean("owngoal", false),
+                        g.optBoolean("penalty", false)
+                ));
+            } catch (Exception ignored) {
+            }
+        }
+        return list;
     }
 
     private static String clean(String value) {

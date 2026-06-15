@@ -12,20 +12,20 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 public final class MainActivity extends Activity {
     private FixtureRepository repository;
     private LinearLayout list;
     private TextView status;
     private Button allButton;
-    private Button todayButton;
+    private Button groupsButton;
     private Button scoresButton;
     private String filter = "all";
     private List<Fixture> fixtures = new ArrayList<>();
@@ -70,11 +70,11 @@ public final class MainActivity extends Activity {
         LinearLayout filterRow = new LinearLayout(this);
         filterRow.setOrientation(LinearLayout.HORIZONTAL);
         filterRow.setPadding(0, dp(14), 0, dp(12));
-        allButton = filterButton("All", "all");
-        todayButton = filterButton("Today", "today");
+        allButton    = filterButton("All",     "all");
+        groupsButton = filterButton("Groups",  "groups");
         scoresButton = filterButton("Results", "scores");
-        filterRow.addView(allButton, buttonWeight());
-        filterRow.addView(todayButton, buttonWeight());
+        filterRow.addView(allButton,    buttonWeight());
+        filterRow.addView(groupsButton, buttonWeight());
         filterRow.addView(scoresButton, buttonWeight());
         root.addView(filterRow, matchWrap());
 
@@ -171,23 +171,31 @@ public final class MainActivity extends Activity {
     }
 
     private void updateSortOrderButtonLabel() {
-        sortOrderButton.setText(scoresNewestFirst ? "⬆ Newest first" : "⬇ Oldest first");
+        sortOrderButton.setText(scoresNewestFirst ? "\u2b06 Newest first" : "\u2b07 Oldest first");
     }
+
+    // ── Render ───────────────────────────────────────────────────────────────
 
     private void render() {
         list.removeAllViews();
         updateFilterButtons();
 
-        // Show/hide the auxiliary controls based on active filter
-        hideFinishedCheckbox.setVisibility("all".equals(filter) ? View.VISIBLE : View.GONE);
-        sortOrderButton.setVisibility("scores".equals(filter) ? View.VISIBLE : View.GONE);
+        hideFinishedCheckbox.setVisibility("all".equals(filter)    ? View.VISIBLE : View.GONE);
+        sortOrderButton.setVisibility(     "scores".equals(filter) ? View.VISIBLE : View.GONE);
+
+        if ("groups".equals(filter)) {
+            renderGroups();
+            status.setText(repository.dataSourceLine());
+            return;
+        }
 
         List<Fixture> visible = filtered();
         if (visible.isEmpty()) {
             addEmptyState();
         } else {
+            boolean expandable = "scores".equals(filter);
             for (Fixture fixture : visible) {
-                list.addView(card(fixture), matchWrap());
+                list.addView(card(fixture, expandable), matchWrap());
             }
         }
 
@@ -196,23 +204,9 @@ public final class MainActivity extends Activity {
 
     private List<Fixture> filtered() {
         List<Fixture> visible = new ArrayList<>();
-        long now = System.currentTimeMillis();
-        Date today = new Date(now);
-        DateFormat dayFormat = DateFormat.getDateInstance(DateFormat.SHORT, Locale.getDefault());
-        String todayText = dayFormat.format(today);
         for (Fixture fixture : fixtures) {
-            if ("scores".equals(filter) && fixture.isUpcoming()) {
-                continue;
-            }
-            if ("today".equals(filter)) {
-                Date fixtureDate = new Date(fixture.timestampSeconds * 1000L);
-                if (!todayText.equals(dayFormat.format(fixtureDate))) {
-                    continue;
-                }
-            }
-            if ("all".equals(filter) && hideFinished && fixture.isFinished()) {
-                continue;
-            }
+            if ("scores".equals(filter) && fixture.isUpcoming()) continue;
+            if ("all".equals(filter) && hideFinished && fixture.isFinished()) continue;
             visible.add(fixture);
         }
         if ("scores".equals(filter)) {
@@ -227,17 +221,184 @@ public final class MainActivity extends Activity {
         return visible;
     }
 
-    private View card(Fixture fixture) {
+    // ── Groups standings ─────────────────────────────────────────────────────
+
+    private void renderGroups() {
+        // Collect group-stage fixtures, keyed by group name (TreeMap → sorted A-L)
+        TreeMap<String, List<Fixture>> byGroup = new TreeMap<>();
+        for (Fixture f : fixtures) {
+            if (f.group.isEmpty()) continue;
+            if (!byGroup.containsKey(f.group)) {
+                byGroup.put(f.group, new ArrayList<Fixture>());
+            }
+            byGroup.get(f.group).add(f);
+        }
+        if (byGroup.isEmpty()) {
+            addEmptyState();
+            return;
+        }
+        for (Map.Entry<String, List<Fixture>> entry : byGroup.entrySet()) {
+            list.addView(groupCard(entry.getKey(), entry.getValue()), matchWrap());
+        }
+    }
+
+    private View groupCard(String groupName, List<Fixture> groupFixtures) {
+        // Column index constants
+        final int P = 0, W = 1, D = 2, L = 3, GF = 4, GA = 5, PTS = 6;
+
+        // Initialize a stats array [P, W, D, L, GF, GA, Pts] for every team
+        // Use LinkedHashMap so first-encountered order is preserved before sort
+        LinkedHashMap<String, int[]> stats = new LinkedHashMap<>();
+        for (Fixture f : groupFixtures) {
+            if (!f.homeName.isEmpty() && !stats.containsKey(f.homeName))
+                stats.put(f.homeName, new int[7]);
+            if (!f.awayName.isEmpty() && !stats.containsKey(f.awayName))
+                stats.put(f.awayName, new int[7]);
+        }
+
+        // Accumulate results for played matches
+        for (Fixture f : groupFixtures) {
+            if (f.homeGoals < 0 || f.awayGoals < 0) continue;
+            int[] home = stats.get(f.homeName);
+            int[] away = stats.get(f.awayName);
+            if (home == null || away == null) continue;
+
+            home[P]++; away[P]++;
+            home[GF] += f.homeGoals; home[GA] += f.awayGoals;
+            away[GF] += f.awayGoals; away[GA] += f.homeGoals;
+
+            if (f.homeGoals > f.awayGoals) {
+                home[W]++; home[PTS] += 2;
+                away[L]++; away[PTS] -= 2;   // Loss = −2 pts (user spec)
+            } else if (f.homeGoals == f.awayGoals) {
+                home[D]++; home[PTS]++;       // Draw = +1 pt
+                away[D]++; away[PTS]++;
+            } else {
+                away[W]++; away[PTS] += 2;
+                home[L]++; home[PTS] -= 2;
+            }
+        }
+
+        // Sort: Pts desc → GD desc → GF desc
+        List<Map.Entry<String, int[]>> sorted = new ArrayList<>(stats.entrySet());
+        Collections.sort(sorted, new Comparator<Map.Entry<String, int[]>>() {
+            @Override
+            public int compare(Map.Entry<String, int[]> x, Map.Entry<String, int[]> y) {
+                int[] sx = x.getValue(), sy = y.getValue();
+                if (sy[PTS] != sx[PTS]) return sy[PTS] - sx[PTS];
+                int gdX = sx[GF] - sx[GA], gdY = sy[GF] - sy[GA];
+                if (gdY != gdX) return gdY - gdX;
+                return sy[GF] - sx[GF];
+            }
+        });
+
+        // ── Build card ──
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.panel_background);
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
 
-        TextView date = text(fixture.statusLine(), 13, fixture.isLive() ? R.color.accent_dark : R.color.muted, false);
-        card.addView(date, matchWrap());
+        // Group title
+        TextView titleView = text(groupName, 14, R.color.gold, true);
+        titleView.setPadding(0, 0, 0, dp(6));
+        card.addView(titleView, matchWrap());
+
+        // Header row
+        card.addView(standingsRow(0, "Team", "MP", "W", "D", "L", "GD", "Pts"), matchWrap());
+
+        // Thin divider
+        View divider = new View(this);
+        divider.setBackgroundColor(color(R.color.line));
+        LinearLayout.LayoutParams divParams =
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        divParams.setMargins(0, dp(3), 0, dp(3));
+        card.addView(divider, divParams);
+
+        // Team rows
+        int rank = 1;
+        for (Map.Entry<String, int[]> entry : sorted) {
+            int[] s = entry.getValue();
+            int gd = s[GF] - s[GA];
+            card.addView(standingsRow(rank, entry.getKey(),
+                    String.valueOf(s[P]),
+                    String.valueOf(s[W]),
+                    String.valueOf(s[D]),
+                    String.valueOf(s[L]),
+                    (gd > 0 ? "+" : "") + gd,
+                    String.valueOf(s[PTS])), matchWrap());
+            rank++;
+        }
+
+        LinearLayout.LayoutParams params = matchWrap();
+        params.setMargins(0, 0, 0, dp(10));
+        card.setLayoutParams(params);
+        return card;
+    }
+
+    /**
+     * Builds one row of the standings table.
+     *
+     * @param rank  0 = header row, 1-4 = team row
+     */
+    private View standingsRow(int rank, String team,
+                               String mp, String w, String d, String l, String gd, String pts) {
+        boolean isHeader = (rank == 0);
+        int sp   = isHeader ? 11 : 13;
+        int nameColor = isHeader ? R.color.muted : R.color.ink;
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(isHeader ? 0 : 3), 0, dp(isHeader ? 0 : 3));
+
+        // Rank column
+        TextView rankView = text(isHeader ? "" : String.valueOf(rank), sp, R.color.muted, false);
+        rankView.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        row.addView(rankView, new LinearLayout.LayoutParams(dp(18), LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // Spacer
+        row.addView(new View(this), new LinearLayout.LayoutParams(dp(6), 1));
+
+        // Team name (flag + name), flexible width
+        String teamLabel = isHeader ? team
+                : (FlagEmoji.forTeam(team).isEmpty()
+                        ? team
+                        : FlagEmoji.forTeam(team) + "  " + team);
+        TextView teamView = text(teamLabel, sp, nameColor, !isHeader);
+        teamView.setSingleLine(true);
+        teamView.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(teamView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+
+        // Stat columns: MP  W  D  L  GD  Pts
+        // Header row → muted, not bold.  Data rows → ink; last column (Pts) is bold.
+        int[] colWidths  = {dp(26), dp(26), dp(26), dp(26), dp(32), dp(34)};
+        String[] colVals = {mp, w, d, l, gd, pts};
+        for (int i = 0; i < colVals.length; i++) {
+            boolean colBold  = !isHeader && (i == colVals.length - 1);
+            int     colColor = isHeader ? R.color.muted : R.color.ink;
+            TextView cv = text(colVals[i], sp, colColor, colBold);
+            cv.setGravity(Gravity.CENTER);
+            row.addView(cv, new LinearLayout.LayoutParams(colWidths[i],
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+
+        return row;
+    }
+
+    // ── Fixture card ─────────────────────────────────────────────────────────
+
+    private View card(final Fixture fixture, boolean expandable) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.panel_background);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+        // Status / date line
+        TextView dateView = text(fixture.statusLine(), 13,
+                fixture.isLive() ? R.color.accent_dark : R.color.muted, false);
+        card.addView(dateView, matchWrap());
 
         // Match row: [🏳 HomeTeam  X]  [–]  [Y  AwayTeam 🏳]
-        // Left and right views share equal weight so the separator stays exactly centred.
         LinearLayout matchRow = new LinearLayout(this);
         matchRow.setOrientation(LinearLayout.HORIZONTAL);
         matchRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -266,8 +427,9 @@ public final class MainActivity extends Activity {
         homeView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         homeView.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         homeView.setSingleLine(true);
-        homeView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        matchRow.addView(homeView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        homeView.setEllipsize(TextUtils.TruncateAt.END);
+        matchRow.addView(homeView,
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
         TextView sepView = new TextView(this);
         sepView.setText(sepText);
@@ -286,18 +448,88 @@ public final class MainActivity extends Activity {
         awayView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         awayView.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         awayView.setSingleLine(true);
-        awayView.setEllipsize(android.text.TextUtils.TruncateAt.START);
-        matchRow.addView(awayView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        awayView.setEllipsize(TextUtils.TruncateAt.START);
+        matchRow.addView(awayView,
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
         card.addView(matchRow, matchWrap());
 
+        // Venue / location
         TextView location = text(fixture.locationLine(), 13, R.color.muted, false);
         card.addView(location, matchWrap());
 
+        // Round label
         if (!fixture.round.isEmpty()) {
             TextView round = text(fixture.round, 12, R.color.gold, true);
             round.setPadding(0, dp(6), 0, 0);
             card.addView(round, matchWrap());
+        }
+
+        // ── Expandable goalscorer section (Results view only) ──
+        if (expandable && fixture.isFinished()) {
+            // Goals panel — initially collapsed
+            final LinearLayout goalsPanel = new LinearLayout(this);
+            goalsPanel.setOrientation(LinearLayout.HORIZONTAL);
+            goalsPanel.setVisibility(View.GONE);
+            goalsPanel.setPadding(0, dp(8), 0, dp(2));
+
+            // Home scorers (left-aligned)
+            LinearLayout homeCol = new LinearLayout(this);
+            homeCol.setOrientation(LinearLayout.VERTICAL);
+            if (fixture.homeScorers.isEmpty()) {
+                homeCol.addView(text("\u2014", 12, R.color.muted, false), matchWrap());
+            } else {
+                for (GoalEvent g : fixture.homeScorers) {
+                    homeCol.addView(text(g.label(), 12, R.color.ink, false), matchWrap());
+                }
+            }
+            goalsPanel.addView(homeCol,
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+
+            // Central divider
+            TextView pipe = text("|", 12, R.color.line, false);
+            pipe.setGravity(Gravity.CENTER_HORIZONTAL);
+            pipe.setPadding(dp(4), 0, dp(4), 0);
+            goalsPanel.addView(pipe, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            // Away scorers (right-aligned)
+            LinearLayout awayCol = new LinearLayout(this);
+            awayCol.setOrientation(LinearLayout.VERTICAL);
+            if (fixture.awayScorers.isEmpty()) {
+                TextView dash = text("\u2014", 12, R.color.muted, false);
+                dash.setGravity(Gravity.END);
+                awayCol.addView(dash, matchWrap());
+            } else {
+                for (GoalEvent g : fixture.awayScorers) {
+                    TextView gv = text(g.label(), 12, R.color.ink, false);
+                    gv.setGravity(Gravity.END);
+                    awayCol.addView(gv, matchWrap());
+                }
+            }
+            goalsPanel.addView(awayCol,
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+
+            // Toggle button
+            final Button goalsToggle = new Button(this);
+            goalsToggle.setAllCaps(false);
+            goalsToggle.setTextSize(11);
+            goalsToggle.setBackgroundColor(Color.TRANSPARENT);
+            goalsToggle.setTextColor(color(R.color.accent));
+            goalsToggle.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            goalsToggle.setPadding(0, dp(6), 0, 0);
+            goalsToggle.setText("\u25bc Goals");   // ▼ Goals
+            goalsToggle.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    boolean expanded = goalsPanel.getVisibility() == View.VISIBLE;
+                    goalsPanel.setVisibility(expanded ? View.GONE : View.VISIBLE);
+                    goalsToggle.setText(expanded ? "\u25bc Goals" : "\u25b2 Goals");
+                }
+            });
+
+            card.addView(goalsToggle, matchWrap());
+            card.addView(goalsPanel,  matchWrap());
         }
 
         LinearLayout.LayoutParams params = matchWrap();
@@ -305,6 +537,8 @@ public final class MainActivity extends Activity {
         card.setLayoutParams(params);
         return card;
     }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private void addEmptyState() {
         TextView empty = text("No fixtures match this view yet.", 16, R.color.muted, false);
@@ -314,8 +548,8 @@ public final class MainActivity extends Activity {
     }
 
     private void updateFilterButtons() {
-        styleFilter(allButton, "all".equals(filter));
-        styleFilter(todayButton, "today".equals(filter));
+        styleFilter(allButton,    "all".equals(filter));
+        styleFilter(groupsButton, "groups".equals(filter));
         styleFilter(scoresButton, "scores".equals(filter));
     }
 
@@ -325,19 +559,18 @@ public final class MainActivity extends Activity {
     }
 
     private TextView text(String value, int sp, int colorRes, boolean bold) {
-        TextView text = new TextView(this);
-        text.setText(value);
-        text.setTextSize(sp);
-        text.setTextColor(color(colorRes));
-        text.setIncludeFontPadding(true);
-        if (bold) {
-            text.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        }
-        return text;
+        TextView tv = new TextView(this);
+        tv.setText(value);
+        tv.setTextSize(sp);
+        tv.setTextColor(color(colorRes));
+        tv.setIncludeFontPadding(true);
+        if (bold) tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        return tv;
     }
 
     private LinearLayout.LayoutParams matchWrap() {
-        return new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        return new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
     }
 
     private LinearLayout.LayoutParams buttonWeight() {
