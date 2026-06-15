@@ -7,12 +7,15 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -26,6 +29,10 @@ public final class MainActivity extends Activity {
     private Button scoresButton;
     private String filter = "all";
     private List<Fixture> fixtures = new ArrayList<>();
+    private boolean hideFinished = true;
+    private boolean scoresNewestFirst = true;
+    private CheckBox hideFinishedCheckbox;
+    private Button sortOrderButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,6 +77,41 @@ public final class MainActivity extends Activity {
         filterRow.addView(todayButton, buttonWeight());
         filterRow.addView(scoresButton, buttonWeight());
         root.addView(filterRow, matchWrap());
+
+        // "Hide finished" checkbox — shown only in "All" view
+        hideFinishedCheckbox = new CheckBox(this);
+        hideFinishedCheckbox.setText("Hide finished");
+        hideFinishedCheckbox.setTextColor(color(R.color.ink));
+        hideFinishedCheckbox.setChecked(hideFinished);
+        hideFinishedCheckbox.setPadding(dp(2), 0, 0, dp(8));
+        hideFinishedCheckbox.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                hideFinished = isChecked;
+                render();
+            }
+        });
+        root.addView(hideFinishedCheckbox, matchWrap());
+
+        // Sort-order button — shown only in "Results" view
+        sortOrderButton = new Button(this);
+        sortOrderButton.setAllCaps(false);
+        sortOrderButton.setTextSize(12);
+        sortOrderButton.setPadding(dp(4), 0, dp(4), dp(8));
+        sortOrderButton.setBackgroundColor(Color.TRANSPARENT);
+        sortOrderButton.setTextColor(color(R.color.accent));
+        updateSortOrderButtonLabel();
+        sortOrderButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                scoresNewestFirst = !scoresNewestFirst;
+                updateSortOrderButtonLabel();
+                render();
+            }
+        });
+        LinearLayout.LayoutParams sortParams = matchWrap();
+        sortParams.gravity = Gravity.START;
+        root.addView(sortOrderButton, sortParams);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
@@ -128,9 +170,17 @@ public final class MainActivity extends Activity {
         return button;
     }
 
+    private void updateSortOrderButtonLabel() {
+        sortOrderButton.setText(scoresNewestFirst ? "⬆ Newest first" : "⬇ Oldest first");
+    }
+
     private void render() {
         list.removeAllViews();
         updateFilterButtons();
+
+        // Show/hide the auxiliary controls based on active filter
+        hideFinishedCheckbox.setVisibility("all".equals(filter) ? View.VISIBLE : View.GONE);
+        sortOrderButton.setVisibility("scores".equals(filter) ? View.VISIBLE : View.GONE);
 
         List<Fixture> visible = filtered();
         if (visible.isEmpty()) {
@@ -160,7 +210,19 @@ public final class MainActivity extends Activity {
                     continue;
                 }
             }
+            if ("all".equals(filter) && hideFinished && fixture.isFinished()) {
+                continue;
+            }
             visible.add(fixture);
+        }
+        if ("scores".equals(filter)) {
+            Collections.sort(visible, new Comparator<Fixture>() {
+                @Override
+                public int compare(Fixture a, Fixture b) {
+                    int cmp = Long.compare(b.timestampSeconds, a.timestampSeconds);
+                    return scoresNewestFirst ? cmp : -cmp;
+                }
+            });
         }
         return visible;
     }
