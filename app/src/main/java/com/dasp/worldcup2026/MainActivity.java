@@ -27,6 +27,7 @@ public final class MainActivity extends Activity {
     private Button allButton;
     private Button groupsButton;
     private Button scoresButton;
+    private Button refreshButton;
     private String filter = "all";
     private List<Fixture> fixtures = new ArrayList<>();
     private boolean hideFinished = true;
@@ -65,6 +66,23 @@ public final class MainActivity extends Activity {
         status = text(repository.dataSourceLine(), 12, R.color.muted, false);
         status.setSingleLine(false);
         actionRow.addView(status, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+
+        refreshButton = new Button(this);
+        refreshButton.setText("\u21bb Refresh");   // ↻ Refresh
+        refreshButton.setAllCaps(false);
+        refreshButton.setTextSize(12);
+        refreshButton.setBackgroundColor(Color.TRANSPARENT);
+        refreshButton.setTextColor(color(R.color.accent));
+        refreshButton.setPadding(dp(8), 0, 0, 0);
+        refreshButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                forceRefresh();
+            }
+        });
+        actionRow.addView(refreshButton, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
         root.addView(actionRow, matchWrap());
 
         LinearLayout filterRow = new LinearLayout(this);
@@ -126,16 +144,22 @@ public final class MainActivity extends Activity {
         if (!repository.isStale()) {
             return;
         }
-        status.setText("Checking for today's schedule update...");
+        forceRefresh();
+    }
+
+    private void forceRefresh() {
+        status.setText("Downloading latest schedule\u2026");
+        refreshButton.setEnabled(false);
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    final List<Fixture> updated = repository.refreshIfStale();
+                    final List<Fixture> updated = repository.refreshNow();
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
                             fixtures = updated;
+                            refreshButton.setEnabled(true);
                             render();
                         }
                     });
@@ -145,6 +169,7 @@ public final class MainActivity extends Activity {
                         @Override
                         public void run() {
                             fixtures = repository.cachedFixtures();
+                            refreshButton.setEnabled(true);
                             render();
                         }
                     });
@@ -268,14 +293,14 @@ public final class MainActivity extends Activity {
             away[GF] += f.awayGoals; away[GA] += f.homeGoals;
 
             if (f.homeGoals > f.awayGoals) {
-                home[W]++; home[PTS] += 2;
-                away[L]++; away[PTS] -= 2;   // Loss = −2 pts (user spec)
+                home[W]++; home[PTS] += 3;   // Win = +3 pts
+                away[L]++;                    // Loss = 0 pts
             } else if (f.homeGoals == f.awayGoals) {
                 home[D]++; home[PTS]++;       // Draw = +1 pt
                 away[D]++; away[PTS]++;
             } else {
-                away[W]++; away[PTS] += 2;
-                home[L]++; home[PTS] -= 2;
+                away[W]++; away[PTS] += 3;
+                home[L]++;                    // Loss = 0 pts
             }
         }
 
