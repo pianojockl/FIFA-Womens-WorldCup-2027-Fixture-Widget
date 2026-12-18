@@ -210,14 +210,14 @@ def placeholder_name(value: str | None) -> str:
     return raw
 
 
-def team_side(side: dict | None, placeholder: str | None) -> tuple[str, str]:
-    """Returns (display name, FIFA country code)."""
+def team_side(side: dict | None, placeholder: str | None) -> tuple[str, str, str]:
+    """Returns (display name, FIFA country code, raw placeholder key)."""
     if side:
         name = localized(side.get("TeamName"))
         if name:
             code = side.get("IdCountry") or side.get("Abbreviation") or ""
-            return pretty_team_name(name), str(code).strip()
-    return placeholder_name(placeholder), ""
+            return pretty_team_name(name), str(code).strip(), ""
+    return placeholder_name(placeholder), "", (placeholder or "").strip()
 
 
 def build_players(detail: dict | None) -> dict[str, str]:
@@ -260,6 +260,143 @@ def parse_goals(raw_goals, players: dict[str, str]) -> list[dict]:
     return goals
 
 
+def build_lineup(team_detail: dict | None) -> dict | None:
+    if not team_detail:
+        return None
+    formation = str(team_detail.get("Tactics") or "").strip()
+    starters: list[dict] = []
+    substitutes: list[dict] = []
+    for player in team_detail.get("Players") or []:
+        name = localized(player.get("PlayerName")) or localized(player.get("ShortName"))
+        if not name:
+            continue
+        entry: dict = {"name": name}
+        number = player.get("ShirtNumber")
+        if number is not None:
+            try:
+                entry["number"] = int(number)
+            except (TypeError, ValueError):
+                pass
+        if player.get("Status") == 1:
+            starters.append(entry)
+        else:
+            substitutes.append(entry)
+    if not formation and not starters and not substitutes:
+        return None
+    lineup: dict = {
+        "formation": formation,
+        "starters": starters,
+        "substitutes": substitutes,
+    }
+    return lineup
+
+
+def build_cards(detail: dict, players: dict[str, str]) -> list[dict]:
+    cards: list[dict] = []
+    for side, team_key in ((1, "HomeTeam"), (2, "AwayTeam")):
+        team = detail.get(team_key) or {}
+        for booking in team.get("Bookings") or []:
+            player_id = str(booking.get("IdPlayer") or "")
+            name = players.get(player_id, "")
+            if not name:
+                continue
+            card: dict = {
+                "team": side,
+                "name": name,
+                "minute": str(booking.get("Minute") or "").strip(),
+            }
+            try:
+                card["card"] = int(booking.get("Card") or 1)
+            except (TypeError, ValueError):
+                card["card"] = 1
+            cards.append(card)
+    return cards
+
+
+def build_substitutions(detail: dict, players: dict[str, str]) -> list[dict]:
+    substitutions: list[dict] = []
+    for side, team_key in ((1, "HomeTeam"), (2, "AwayTeam")):
+        team = detail.get(team_key) or {}
+        for sub in team.get("Substitutions") or []:
+            on = localized(sub.get("PlayerOnName")) or players.get(str(sub.get("IdPlayerOn") or ""), "")
+            off = localized(sub.get("PlayerOffName")) or players.get(str(sub.get("IdPlayerOff") or ""), "")
+            if not on and not off:
+                continue
+            substitutions.append(
+                {
+                    "team": side,
+                    "minute": str(sub.get("Minute") or "").strip(),
+                    "on": on,
+                    "off": off,
+                }
+            )
+    return substitutions
+
+
+def build_stats(calendar_match: dict, detail: dict) -> dict:
+    stats: dict = {}
+    possession = detail.get("BallPossession") or {}
+    home_possession = possession.get("OverallHome")
+    away_possession = possession.get("OverallAway")
+    if home_possession is not None and away_possession is not None:
+        try:
+            stats["possession"] = [round(float(home_possession), 1), round(float(away_possession), 1)]
+        except (TypeError, ValueError):
+            pass
+
+    attendance = detail.get("Attendance")
+    if attendance is None:
+        attendance = calendar_match.get("Attendance")
+    if attendance is not None:
+        try:
+            stats["attendance"] = int(attendance)
+        except (TypeError, ValueError):
+            pass
+
+    weather = detail.get("Weather") or {}
+    weather_out: dict = {}
+    description = localized(weather.get("TypeLocalized"))
+    if description:
+        weather_out["description"] = description
+    for key, out_key in (("Temperature", "temperature"), ("Humidity", "humidity"), ("WindSpeed", "windSpeed")):
+        value = weather.get(key)
+        if value is not None and str(value).strip():
+            weather_out[out_key] = str(value).strip()
+    if weather_out:
+        stats["weather"] = weather_out
+
+    for official in detail.get("Officials") or []:
+        if official.get("OfficialType") == 1:
+            name = localized(official.get("Name"))
+            if name:
+                stats["referee"] = name
+                break
+    return stats
+
+
+def build_detail(calendar_match: dict, detail: dict | None) -> dict | None:
+    if not detail:
+        return None
+    players = build_players(detail)
+    result: dict = {}
+    home_lineup = build_lineup(detail.get("HomeTeam"))
+    away_lineup = build_lineup(detail.get("AwayTeam"))
+    if home_lineup:
+        result["homeLineup"] = home_lineup
+    if away_lineup:
+        result["awayLineup"] = away_lineup
+    cards = build_cards(detail, players)
+    if cards:
+        result["cards"] = cards
+    substitutions = build_substitutions(detail, players)
+    if substitutions:
+        result["substitutions"] = substitutions
+    stats = build_stats(calendar_match, detail)
+    if stats:
+        result["stats"] = stats
+    return result or None
+
+
 def stage_info(raw_stage: str, match_number: int, group: str) -> tuple[str, str, str, str]:
     """Returns (stage key, stage label, round label, matchday string)."""
     stage_key, stage_label = STAGE_MAP.get(raw_stage, (raw_stage.lower(), raw_stage))
@@ -297,8 +434,8 @@ def build_match(calendar_match: dict, detail: dict | None) -> dict:
 
     home_side = calendar_match.get("Home")
     away_side = calendar_match.get("Away")
-    team1, team1_code = team_side(home_side, calendar_match.get("PlaceHolderA"))
-    team2, team2_code = team_side(away_side, calendar_match.get("PlaceHolderB"))
+    team1, team1_code, team1_key = team_side(home_side, calendar_match.get("PlaceHolderA"))
+    team2, team2_code, team2_key = team_side(away_side, calendar_match.get("PlaceHolderB"))
 
     local_date = str(calendar_match.get("LocalDate") or calendar_match.get("Date") or "")
     date_part = local_date[:10]
@@ -354,8 +491,10 @@ def build_match(calendar_match: dict, detail: dict | None) -> dict:
         "round": round_label,
         "team1": team1,
         "team1Code": team1_code,
+        "team1Key": team1_key,
         "team2": team2,
         "team2Code": team2_code,
+        "team2Key": team2_key,
         "ground": ground,
         "city": city,
         "status": status,
@@ -371,10 +510,15 @@ def build_match(calendar_match: dict, detail: dict | None) -> dict:
             if int(home_score) == int(away_score):
                 score["pen"] = [int(home_penalties), int(away_penalties)]
         match["score"] = score
-        match["goals1"] = parse_goals((detail or {}).get("HomeTeam", {}).get("Goals"), build_players(detail))
-        match["goals2"] = parse_goals((detail or {}).get("AwayTeam", {}).get("Goals"), build_players(detail))
+        players = build_players(detail)
+        match["goals1"] = parse_goals((detail or {}).get("HomeTeam", {}).get("Goals"), players)
+        match["goals2"] = parse_goals((detail or {}).get("AwayTeam", {}).get("Goals"), players)
         if elapsed:
             match["elapsed"] = elapsed
+
+    detail_data = build_detail(calendar_match, detail)
+    if detail_data:
+        match["detail"] = detail_data
 
     return match
 

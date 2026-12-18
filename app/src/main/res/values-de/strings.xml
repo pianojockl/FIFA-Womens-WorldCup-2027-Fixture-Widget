@@ -1,0 +1,153 @@
+<resources>
+    <string name="app_name">Frauen-WM 2027</string>
+    <string name="toolbar_title">Frauen-WM</string>
+    <string name="toolbar_subtitle">Brasilien 2027</string>
+    <string name="widget_schedule_name">Spielplan Frauen-WM 2027</string>
+    <string name="widget_score_name">Frauen-WM 2027 – Nächstes Spiel</string>
+
+    <string name="filter_all">Alle</string>
+    <string name="filter_groups">Gruppen</string>
+    <string name="filter_results">Ergebnisse</string>
+    <string name="filter_bracket">K.-o.-Baum</string>
+    <string name="filter_favorites">Favoriten</string>
+    <string name="filter_favorites_short">★ Teams</string>
+
+    <string name="hide_finished">Beendete ausblenden</string>
+    <string name="sort_newest">\u2b06 Neueste zuerst</string>
+    <string name="sort_oldest">\u2b07 Älteste zuerst</string>
+
+    <string name="menu_refresh">Aktualisieren</string>
+    <string name="menu_favorites">Lieblingsteams</string>
+    <string name="menu_settings">Einstellungen</string>
+    <string name="menu_about">Über</string>
+
+    <string name="hero_label_next">NÄCHSTES SPIEL</string>
+    <string name="hero_label_live">JETZT LIVE</string>
+    <string name="hero_label_finished">ABPFIFF</string>
+    <string name="hero_label_tbd">SPIEL</string>
+    <string name="hero_starting_soon">Gleich geht es los</string>
+
+    <string name="action_calendar">Kalender</string>
+    <string name="action_share">Teilen</string>
+    <string name="action_goals">Tore</string>
+    <string name="action_details">Details</string>
+
+    <string name="empty_no_matches">Noch keine Spiele in dieser Ansicht.</string>
+    <string name="empty_results">Noch keine Ergebnisse. Das Turnier beginnt am 24. Juni 2027.</string>
+    <string name="empty_favorites">Noch keine Lieblingsteams ausgewählt.\nTippe auf den Stern in der Leiste, um Teams auszuwählen.</string>
+    <string name="empty_groups">Die Gruppentabellen erscheinen, sobald der Spielplan verfügbar ist.</string>
+    <string name="empty_bracket">Der K.-o.-Baum erscheint, sobald der Spielplan verfügbar ist.</string>
+
+    <string name="status_downloading">Aktuellen Spielplan herunterladen\u2026</string>
+    <string name="status_bundled">Mitgelieferter Spielplan \u00b7 Online-Updates laufen automatisch</string>
+    <string name="toast_updated">Spielplan aktualisiert</string>
+    <string name="toast_update_failed">Update fehlgeschlagen: %1$s</string>
+    <string name="toast_no_calendar">Keine Kalender-App gefunden</string>
+    <string name="status_last_error">Zwischengespeicherter Spielplan wird verwendet. Letztes Update fehlgeschlagen.</string>
+    <string name="status_updated">Aktualisiert %1$s</string>
+
+    <string name="favorites_dialog_title">Lieblingsteams</string>
+    <string name="favorites_dialog_hint">Wähle Teams zum Hervorheben und Filtern der Spiele.</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_language_title">Sprache</string>
+    <string name="settings_language_subtitle">Gilt für alle Ansichten, Datumsangaben und Spielbezeichnungen.</string>
+    <string name="language_system">System</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_english">English</string>
+    <string name="settings_appearance_title">Darstellung</string>
+    <string name="settings_appearance_subtitle">Hell, dunkel oder wie das System.</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="settings_matches_title">Spiele</string>
+    <string name="settings_matches_subtitle">Standardfilter für die Spieleliste.</string>
+    <string name="settings_favorites_title">Lieblingsteams</string>
+    <string name="settings_favorites_subtitle">Teams markieren und Spiele filtern.</string>
+    <string name="manage_favorites">Lieblingsteams verwalten</string>
+
+    <string name="about_title">Über</string>
+    <string name="about_message">Inoffizielle Fan-App für die FIFA Frauen-Weltmeisterschaft Brasilien 2027 (24. Juni – 25. Juli 2027).\n\nSpiele, Spielorte und Ergebnisse werden von einer GitHub-Actions-Aufgabe aus den öffentlichen FIFA-Spieldaten geladen, für die Offline-Nutzung gebündelt und täglich von GitHub aktualisiert.\n\nSteht in keiner Verbindung zu FIFA, den Turnierveranstaltern oder einem Fußballverband und wird von diesen nicht unterstützt oder gesponsert.</string>
+    <string name="about_data_title">Woher die Daten kommen</string>
+    <string name="about_data_body">Spiele, Spielorte, Ergebnisse, Aufstellungen und Spieldetails stammen aus der öffentlichen FIFA-Spiel-API (Wettbewerb 103, Saison 289120).\n\nEine GitHub-Actions-Aufgabe führt scripts/fetch_fifa.py regelmäßig aus, speichert das Ergebnis als statische JSON-Datei im Repository, und die App lädt diese Datei von GitHub herunter. Außerhalb des Turniers aktualisiert die App einmal täglich; während des Turniers alle 30 Minuten. Eine mitgelieferte Kopie und der letzte Cache halten die App offline nutzbar.\n\nDie App ist ein inoffizielles Fan-Projekt und steht in keiner Verbindung zu FIFA, den Turnierveranstaltern oder einem Fußballverband und wird von diesen nicht unterstützt oder gesponsert.</string>
+    <string name="about_license_title">Lizenz</string>
+    <string name="about_license_body">App-Quellcode: MIT-Lizenz (siehe LICENSE).\n\nAndroidX und Material Components: Apache-Lizenz 2.0.\n\nDer mitgelieferte Spielplan basiert auf öffentlichen FIFA-Spieldaten und dient nur zur Information.</string>
+    <string name="about_credit_title">Mitwirkung</string>
+    <string name="about_credit_body">Mit Unterstützung von DeepSeek V4.1 Flash 1214 geschrieben.</string>
+    <string name="about_disclaimer">Inoffizielle Fan-App. Keine Verbindung zu FIFA oder den Turnierveranstaltern.</string>
+    <string name="about_version">Version %1$s</string>
+
+    <string name="match_details_title">Spieldetails</string>
+    <string name="match_details_not_found">Spieldaten nicht verfügbar.</string>
+    <string name="match_details_goals">Tore</string>
+    <string name="match_details_lineups">Aufstellungen</string>
+    <string name="formation_format">Formation: %1$s</string>
+    <string name="starting_xi">Startelf</string>
+    <string name="substitutes">Ersatzspieler</string>
+    <string name="lineups_not_available">Aufstellungen sind verfügbar, sobald das Spiel angepfiffen wurde.</string>
+    <string name="match_details_events">Karten &amp; Wechsel</string>
+    <string name="match_details_cards">Karten</string>
+    <string name="match_details_substitutions">Wechsel</string>
+    <string name="match_details_stats">Spieldaten</string>
+    <string name="card_yellow">Gelbe Karte</string>
+    <string name="card_red">Rote Karte</string>
+    <string name="card_event_format">%1$s  %2$s (%3$s) \u00b7 %4$s</string>
+    <string name="substitution_event_format">%1$s  Ein: %2$s \u00b7 Aus: %3$s (%4$s)</string>
+    <string name="stat_possession_format">Ballbesitz: %1$s \u2013 %2$s</string>
+    <string name="stat_attendance_format">Zuschauer: %1$s</string>
+    <string name="stat_weather_format">Wetter: %1$s</string>
+    <string name="stat_temperature_format">Temperatur: %1$s °C</string>
+    <string name="stat_humidity_format">Luftfeuchtigkeit: %1$s %%</string>
+    <string name="stat_wind_format">Wind: %1$s km/h</string>
+    <string name="stat_referee_format">Schiedsrichter: %1$s</string>
+
+    <string name="widget_title">Frauen-WM 2027</string>
+    <string name="widget_score_title">Nächstes Spiel</string>
+    <string name="widget_empty">App öffnen zum Aktualisieren</string>
+    <string name="widget_scores_unavailable">Spielplan nicht verfügbar</string>
+    <string name="widget_refresh_symbol">\u21bb</string>
+
+    <string name="group_label">Gruppe %1$s</string>
+    <string name="group_qualify_note">Top 2 kommen weiter</string>
+    <string name="group_header_team">Team</string>
+    <string name="group_header_played">Sp</string>
+    <string name="group_header_won">S</string>
+    <string name="group_header_drawn">U</string>
+    <string name="group_header_lost">N</string>
+    <string name="group_header_gd">TD</string>
+    <string name="group_header_pts">Pkt</string>
+
+    <string name="match_number">Spiel %1$d</string>
+    <string name="stage_group">Gruppenphase</string>
+    <string name="round_group_matchday">%1$s \u00b7 %2$d. Spieltag</string>
+    <string name="round_quarter">Viertelfinale</string>
+    <string name="round_semi">Halbfinale</string>
+    <string name="round_final">Finale</string>
+    <string name="round_third">Spiel um Platz 3</string>
+    <string name="round_r16">Achtelfinale</string>
+    <string name="bracket_column_final">Finale</string>
+    <string name="bracket_column_third">Platz 3</string>
+
+    <string name="team_tbd">Offen</string>
+    <string name="match_title_format">%1$s gegen %2$s</string>
+    <string name="score_vs">gegen</string>
+    <string name="score_penalties_format"> (%1$d\u2013%2$d i.E.)</string>
+    <string name="penalties_short">i.E.</string>
+    <string name="time_tbd">Zeit offen</string>
+    <string name="status_live">Live</string>
+    <string name="status_live_minute">Live \u00b7 %1$d\'</string>
+    <string name="status_full_time">Abpfiff</string>
+    <string name="status_finished_line">%1$s \u00b7 %2$s</string>
+    <string name="goal_penalty_marker"> (P)</string>
+    <string name="goal_own_goal_marker"> (ET)</string>
+
+    <string name="placeholder_winner_group">Sieger Gruppe %1$s</string>
+    <string name="placeholder_runner_up_group">Zweiter Gruppe %1$s</string>
+    <string name="placeholder_winner_match">Sieger Spiel %1$d</string>
+    <string name="placeholder_loser_match">Verlierer Spiel %1$d</string>
+    <string name="placeholder_playoff_winner">Sieger Play-off %1$d</string>
+
+    <string name="share_match_text">%1$s — %2$s\n%3$s\n%4$s</string>
+    <string name="calendar_event_title">%1$s — Frauen-WM 2027</string>
+    <string name="calendar_event_description">%1$s\n%2$s\n%3$s</string>
+</resources>

@@ -46,8 +46,8 @@ public final class ScheduleRemoteViewsService extends RemoteViewsService {
         public RemoteViews getViewAt(int position) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_schedule_row);
             Fixture fixture = fixtures.get(position);
-            row.setTextViewText(R.id.widget_row_time, fixture.statusLine());
-            row.setTextViewText(R.id.widget_row_match, fixture.scoreTitle());
+            row.setTextViewText(R.id.widget_row_time, fixture.statusLine(context));
+            row.setTextViewText(R.id.widget_row_match, fixture.scoreTitle(context));
             return row;
         }
 

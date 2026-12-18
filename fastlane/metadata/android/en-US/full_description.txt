@@ -8,11 +8,13 @@ Features:
 - Next-match countdown
 - Fixture list with group, results and bracket views
 - Expandable goalscorer details
+- Match details with lineups, cards, substitutions and stats
 - Group standings
 - Knockout bracket
 - Favorite teams filter
 - Add matches to calendar and share
-- Light and dark theme
+- English and German, light and dark themes
+- Settings and about screens
 - Schedule and next-match widgets
 
 The app contains no ads, no analytics, no account system, and no proprietary SDKs.

@@ -1,5 +1,7 @@
 package org.pianojockl.worldcupbrazil2027;
 
+import android.content.Context;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -20,21 +22,24 @@ final class Fixture {
     final String stage;
     final String stageLabel;
     final String group;
+    final int matchday;
     final String venue;
     final String city;
     final String homeName;
     final String awayName;
     final String homeCode;
     final String awayCode;
+    final String homeKey;
+    final String awayKey;
     final int homeGoals;
     final int awayGoals;
     final int homePenalties;
     final int awayPenalties;
     final String statusShort;
-    final String statusLong;
     final int elapsed;
     final List<GoalEvent> homeScorers;
     final List<GoalEvent> awayScorers;
+    final MatchDetail detail;
 
     Fixture(
             long id,
@@ -45,21 +50,24 @@ final class Fixture {
             String stage,
             String stageLabel,
             String group,
+            int matchday,
             String venue,
             String city,
             String homeName,
             String awayName,
             String homeCode,
             String awayCode,
+            String homeKey,
+            String awayKey,
             int homeGoals,
             int awayGoals,
             int homePenalties,
             int awayPenalties,
             String statusShort,
-            String statusLong,
             int elapsed,
             List<GoalEvent> homeScorers,
-            List<GoalEvent> awayScorers
+            List<GoalEvent> awayScorers,
+            MatchDetail detail
     ) {
         this.id = id;
         this.number = number;
@@ -69,21 +77,24 @@ final class Fixture {
         this.stage = clean(stage);
         this.stageLabel = clean(stageLabel);
         this.group = clean(group);
+        this.matchday = matchday;
         this.venue = clean(venue);
         this.city = clean(city);
         this.homeName = clean(homeName).isEmpty() ? "TBD" : clean(homeName);
         this.awayName = clean(awayName).isEmpty() ? "TBD" : clean(awayName);
         this.homeCode = clean(homeCode);
         this.awayCode = clean(awayCode);
+        this.homeKey = clean(homeKey);
+        this.awayKey = clean(awayKey);
         this.homeGoals = homeGoals;
         this.awayGoals = awayGoals;
         this.homePenalties = homePenalties;
         this.awayPenalties = awayPenalties;
         this.statusShort = clean(statusShort);
-        this.statusLong = clean(statusLong);
         this.elapsed = elapsed;
         this.homeScorers = homeScorers != null ? homeScorers : new ArrayList<GoalEvent>();
         this.awayScorers = awayScorers != null ? awayScorers : new ArrayList<GoalEvent>();
+        this.detail = detail;
     }
 
     static Fixture fromJson(JSONObject item) {
@@ -113,14 +124,6 @@ final class Fixture {
         if (status.isEmpty()) {
             status = homeGoals >= 0 && awayGoals >= 0 ? "FT" : "NS";
         }
-        String statusLong;
-        if ("FT".equals(status)) {
-            statusLong = "Match Finished";
-        } else if ("LIVE".equals(status)) {
-            statusLong = "Live";
-        } else {
-            statusLong = "Not Started";
-        }
 
         long timestamp = parseUtc(item.optString("utc"));
         if (timestamp <= 0) {
@@ -136,21 +139,24 @@ final class Fixture {
                 item.optString("stage"),
                 item.optString("stageLabel"),
                 item.optString("group"),
+                item.optInt("matchday", 0),
                 item.optString("ground"),
                 item.optString("city"),
                 item.optString("team1"),
                 item.optString("team2"),
                 item.optString("team1Code"),
                 item.optString("team2Code"),
+                item.optString("team1Key"),
+                item.optString("team2Key"),
                 homeGoals,
                 awayGoals,
                 homePenalties,
                 awayPenalties,
                 status,
-                statusLong,
                 item.optInt("elapsed", 0),
                 parseGoals(item.optJSONArray("goals1")),
-                parseGoals(item.optJSONArray("goals2"))
+                parseGoals(item.optJSONArray("goals2")),
+                MatchDetail.fromJson(item.optJSONObject("detail"))
         );
     }
 
@@ -162,48 +168,59 @@ final class Fixture {
         return homePenalties >= 0 && awayPenalties >= 0;
     }
 
-    String matchTitle() {
-        return homeName + " vs " + awayName;
+    String homeDisplayName(Context context) {
+        return TeamNames.display(context, homeCode, homeName, homeKey);
     }
 
-    String scoreTitle() {
+    String awayDisplayName(Context context) {
+        return TeamNames.display(context, awayCode, awayName, awayKey);
+    }
+
+    String matchTitle(Context context) {
+        return context.getString(R.string.match_title_format,
+                homeDisplayName(context), awayDisplayName(context));
+    }
+
+    String scoreTitle(Context context) {
         if (hasScore()) {
-            return homeName + " " + homeGoals + " - " + awayGoals + " " + awayName;
+            return homeDisplayName(context) + " " + homeGoals + " - " + awayGoals + " "
+                    + awayDisplayName(context);
         }
-        return matchTitle();
+        return matchTitle(context);
     }
 
-    String scoreText() {
+    String scoreText(Context context) {
         if (!hasScore()) {
-            return "vs";
+            return context.getString(R.string.score_vs);
         }
         String text = homeGoals + "\u2013" + awayGoals;
         if (hasPenalties()) {
-            text += " (" + homePenalties + "\u2013" + awayPenalties + " p)";
+            text += context.getString(R.string.score_penalties_format, homePenalties, awayPenalties);
         }
         return text;
     }
 
-    String dateLine() {
+    String dateLine(Context context) {
         if (timestampSeconds <= 0) {
-            return "Time TBD";
+            return context.getString(R.string.time_tbd);
         }
         Date date = new Date(timestampSeconds * 1000L);
-        DateFormat format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault());
+        DateFormat format = DateFormat.getDateTimeInstance(
+                DateFormat.MEDIUM, DateFormat.SHORT, appLocale(context));
         return format.format(date);
     }
 
-    String dateLineShort() {
+    String dateLineShort(Context context) {
         if (timestampSeconds <= 0) {
-            return "Time TBD";
+            return context.getString(R.string.time_tbd);
         }
-        SimpleDateFormat format = new SimpleDateFormat("d MMM \u00b7 HH:mm", Locale.getDefault());
+        SimpleDateFormat format = new SimpleDateFormat("d MMM \u00b7 HH:mm", appLocale(context));
         return format.format(new Date(timestampSeconds * 1000L));
     }
 
-    String locationLine() {
+    String locationLine(Context context) {
         if (venue.isEmpty() && city.isEmpty()) {
-            return round;
+            return roundLabel(context);
         }
         if (venue.isEmpty()) {
             return city;
@@ -214,51 +231,73 @@ final class Fixture {
         return venue + " \u00b7 " + city;
     }
 
-    String statusLine() {
+    String groupLetter() {
+        if (group == null) {
+            return "";
+        }
+        String trimmed = group.trim();
+        if (trimmed.isEmpty()) {
+            return "";
+        }
+        if (trimmed.endsWith("Group stage") || trimmed.endsWith("Gruppenphase")) {
+            return "";
+        }
+        if (trimmed.startsWith("Group ")) {
+            return trimmed.substring("Group ".length()).trim();
+        }
+        if (trimmed.length() == 1) {
+            return trimmed;
+        }
+        int space = trimmed.lastIndexOf(' ');
+        return space >= 0 ? trimmed.substring(space + 1) : trimmed;
+    }
+
+    String stageName(Context context) {
+        if ("r16".equals(stage)) {
+            return context.getString(R.string.round_r16);
+        }
+        if ("qf".equals(stage)) {
+            return context.getString(R.string.round_quarter);
+        }
+        if ("sf".equals(stage)) {
+            return context.getString(R.string.round_semi);
+        }
+        if ("third".equals(stage)) {
+            return context.getString(R.string.round_third);
+        }
+        if ("final".equals(stage)) {
+            return context.getString(R.string.round_final);
+        }
+        if ("group".equals(stage)) {
+            return context.getString(R.string.stage_group);
+        }
+        return stageLabel.isEmpty() ? round : stageLabel;
+    }
+
+    String roundLabel(Context context) {
+        if ("group".equals(stage)) {
+            String letter = groupLetter();
+            String groupLabel = TeamNames.groupLabel(context, letter);
+            if (matchday > 0) {
+                return context.getString(R.string.round_group_matchday, groupLabel, matchday);
+            }
+            return groupLabel;
+        }
+        return stageName(context);
+    }
+
+    String statusLine(Context context) {
         if (isLive()) {
-            String clock = elapsed > 0 ? " \u00b7 " + elapsed + "'" : "";
-            return "Live" + clock;
+            if (elapsed > 0) {
+                return context.getString(R.string.status_live_minute, elapsed);
+            }
+            return context.getString(R.string.status_live);
         }
         if (isFinished()) {
-            return dateLineShort() + " \u00b7 Full time";
+            return context.getString(R.string.status_finished_line,
+                    dateLineShort(context), context.getString(R.string.status_full_time));
         }
-        return dateLine();
-    }
-
-    String shortRound() {
-        if (!stageLabel.isEmpty()) {
-            return stageLabel;
-        }
-        return round;
-    }
-
-    String homeLabel() {
-        return withFlag(homeCode, homeName);
-    }
-
-    String awayLabel() {
-        return withFlag(awayCode, awayName);
-    }
-
-    private static String withFlag(String code, String name) {
-        String flag = FlagEmoji.forCode(code);
-        return flag.isEmpty() ? name : flag + "  " + name;
-    }
-
-    String shareText() {
-        StringBuilder sb = new StringBuilder();
-        sb.append(scoreTitle()).append('\n');
-        if (!dateLine().equals("Time TBD")) {
-            sb.append(dateLine()).append('\n');
-        }
-        String place = locationLine();
-        if (!place.isEmpty()) {
-            sb.append(place).append('\n');
-        }
-        if (!round.isEmpty()) {
-            sb.append(round);
-        }
-        return sb.toString().trim();
+        return dateLine(context);
     }
 
     boolean isLive() {
@@ -271,6 +310,39 @@ final class Fixture {
 
     boolean isUpcoming() {
         return !isLive() && !isFinished();
+    }
+
+    String homeLabel(Context context) {
+        return withFlag(homeCode, homeDisplayName(context));
+    }
+
+    String awayLabel(Context context) {
+        return withFlag(awayCode, awayDisplayName(context));
+    }
+
+    String shareText(Context context) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(scoreTitle(context)).append('\n');
+        if (!dateLine(context).equals(context.getString(R.string.time_tbd))) {
+            sb.append(dateLine(context)).append('\n');
+        }
+        String place = locationLine(context);
+        if (!place.isEmpty()) {
+            sb.append(place).append('\n');
+        }
+        if (!roundLabel(context).isEmpty()) {
+            sb.append(roundLabel(context));
+        }
+        return sb.toString().trim();
+    }
+
+    private static String withFlag(String code, String name) {
+        String flag = FlagEmoji.forCode(code);
+        return flag.isEmpty() ? name : flag + "  " + name;
+    }
+
+    private static Locale appLocale(Context context) {
+        return context.getResources().getConfiguration().locale;
     }
 
     private static List<GoalEvent> parseGoals(JSONArray array) {

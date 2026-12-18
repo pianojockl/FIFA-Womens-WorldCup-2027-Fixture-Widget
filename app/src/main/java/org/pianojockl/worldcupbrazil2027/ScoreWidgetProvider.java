@@ -26,8 +26,8 @@ public final class ScoreWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.score_match, context.getString(R.string.widget_empty));
             views.setTextViewText(R.id.score_status, context.getString(R.string.widget_scores_unavailable));
         } else {
-            views.setTextViewText(R.id.score_match, fixture.scoreTitle());
-            views.setTextViewText(R.id.score_status, fixture.statusLine());
+            views.setTextViewText(R.id.score_match, fixture.scoreTitle(context));
+            views.setTextViewText(R.id.score_status, fixture.statusLine(context));
         }
 
         Intent openIntent = new Intent(context, MainActivity.class);

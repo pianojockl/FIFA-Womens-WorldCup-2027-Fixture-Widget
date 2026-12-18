@@ -1,0 +1,1 @@
+Fixes toolbar/overflow menu being hidden behind the status bar. Adds German and English UI with a language setting, light/dark/system appearance setting, a settings screen, an about screen with data and license info, and a match details screen with lineups, formations, cards, substitutions, possession, attendance, weather and referee.

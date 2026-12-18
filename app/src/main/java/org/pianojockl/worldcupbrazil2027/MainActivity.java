@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.CalendarContract;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -25,9 +24,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,7 +57,7 @@ public final class MainActivity extends AppCompatActivity {
     private TextView heroVenue;
     private View controlsRow;
     private TextView statusText;
-    private View hideFinishedCheckbox;
+    private MaterialCheckBox hideFinishedCheckbox;
     private TextView sortButton;
     private SwipeRefreshLayout swipeRefresh;
     private RecyclerView fixtureRecycler;
@@ -98,11 +97,13 @@ public final class MainActivity extends AppCompatActivity {
 
         repository = new FixtureRepository(this);
         favorites = FavoriteStore.get(this);
+        hideFinished = AppPreferences.isHideFinished(this);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
 
         bindViews();
+        EdgeToEdge.apply(this, findViewById(R.id.root), findViewById(R.id.appBar));
         setupFilterChips();
         setupControls();
         setupRecyclers();
@@ -137,7 +138,7 @@ public final class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 if (heroFixture != null) {
-                    addToCalendar(heroFixture);
+                    openMatchDetail(heroFixture);
                 }
             }
         });
@@ -169,15 +170,15 @@ public final class MainActivity extends AppCompatActivity {
 
     private void setupControls() {
         hideFinishedCheckbox.setVisibility(View.VISIBLE);
-        ((com.google.android.material.checkbox.MaterialCheckBox) hideFinishedCheckbox).setChecked(hideFinished);
-        ((com.google.android.material.checkbox.MaterialCheckBox) hideFinishedCheckbox)
-                .setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
-                    @Override
-                    public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
-                        hideFinished = isChecked;
-                        render();
-                    }
-                });
+        hideFinishedCheckbox.setChecked(hideFinished);
+        hideFinishedCheckbox.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                hideFinished = isChecked;
+                AppPreferences.setHideFinished(MainActivity.this, isChecked);
+                render();
+            }
+        });
 
         sortButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -222,8 +223,12 @@ public final class MainActivity extends AppCompatActivity {
             forceRefresh(true);
             return true;
         }
+        if (id == R.id.action_settings) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
         if (id == R.id.action_about) {
-            showAboutDialog();
+            startActivity(new Intent(this, AboutActivity.class));
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -232,8 +237,13 @@ public final class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        hideFinished = AppPreferences.isHideFinished(this);
+        favorites = FavoriteStore.get(this);
         tickerHandler.removeCallbacks(ticker);
         tickerHandler.post(ticker);
+        if (fixtures != null) {
+            render();
+        }
     }
 
     @Override
@@ -352,6 +362,7 @@ public final class MainActivity extends AppCompatActivity {
     private void updateControls() {
         boolean showHideFinished = FILTER_ALL.equals(filter) || FILTER_FAVORITES.equals(filter);
         hideFinishedCheckbox.setVisibility(showHideFinished ? View.VISIBLE : View.GONE);
+        hideFinishedCheckbox.setChecked(hideFinished);
         sortButton.setVisibility(FILTER_RESULTS.equals(filter) ? View.VISIBLE : View.GONE);
         sortButton.setText(newestFirst ? R.string.sort_newest : R.string.sort_oldest);
         controlsRow.setVisibility(View.VISIBLE);
@@ -406,15 +417,16 @@ public final class MainActivity extends AppCompatActivity {
                     : getString(R.string.hero_label_live));
         } else if (heroFixture.isFinished()) {
             heroLabel.setText(R.string.hero_label_finished);
-            heroCountdown.setText(heroFixture.scoreText());
+            heroCountdown.setText(heroFixture.scoreText(this));
         } else {
             heroLabel.setText(R.string.hero_label_next);
         }
 
-        heroTeams.setText(heroFixture.homeLabel() + "  vs  " + heroFixture.awayLabel());
-        String round = heroFixture.round.isEmpty() ? heroFixture.stageLabel : heroFixture.round;
-        heroDate.setText(heroFixture.dateLine() + (round.isEmpty() ? "" : "  \u00b7  " + round));
-        heroVenue.setText(heroFixture.locationLine());
+        heroTeams.setText(getString(R.string.match_title_format,
+                heroFixture.homeLabel(this), heroFixture.awayLabel(this)));
+        String round = heroFixture.roundLabel(this);
+        heroDate.setText(heroFixture.dateLine(this) + (round.isEmpty() ? "" : "  \u00b7  " + round));
+        heroVenue.setText(heroFixture.locationLine(this));
         if (heroFixture.isUpcoming()) {
             updateCountdown();
         }
@@ -492,7 +504,6 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private List<GroupTable> buildGroupTables() {
-        // group name -> team key -> standings
         TreeMap<String, LinkedHashMap<String, TeamStanding>> byGroup = new TreeMap<>();
         for (Fixture fixture : fixtures) {
             if (fixture.group.isEmpty() || !"group".equals(fixture.stage)) {
@@ -503,8 +514,10 @@ public final class MainActivity extends AppCompatActivity {
                 standings = new LinkedHashMap<>();
                 byGroup.put(fixture.group, standings);
             }
-            TeamStanding home = ensureStanding(standings, fixture.homeCode, fixture.homeName);
-            TeamStanding away = ensureStanding(standings, fixture.awayCode, fixture.awayName);
+            TeamStanding home = ensureStanding(standings, fixture.homeCode,
+                    fixture.homeDisplayName(this));
+            TeamStanding away = ensureStanding(standings, fixture.awayCode,
+                    fixture.awayDisplayName(this));
             if (fixture.isFinished() && fixture.hasScore()) {
                 home.played++;
                 away.played++;
@@ -549,7 +562,7 @@ public final class MainActivity extends AppCompatActivity {
                     return left.name.compareToIgnoreCase(right.name);
                 }
             });
-            tables.add(new GroupTable(entry.getKey(), rows));
+            tables.add(new GroupTable(TeamNames.groupName(this, entry.getKey()), rows));
         }
         return tables;
     }
@@ -654,10 +667,10 @@ public final class MainActivity extends AppCompatActivity {
         TextView score2 = card.findViewById(R.id.bracketScore2);
         TextView venue = card.findViewById(R.id.bracketVenue);
 
-        date.setText(fixture.dateLineShort());
+        date.setText(fixture.dateLineShort(this));
         number.setText(fixture.number > 0 ? getString(R.string.match_number, fixture.number) : "");
-        team1.setText(fixture.homeLabel());
-        team2.setText(fixture.awayLabel());
+        team1.setText(fixture.homeLabel(this));
+        team2.setText(fixture.awayLabel(this));
         if (fixture.hasScore()) {
             score1.setText(String.valueOf(fixture.homeGoals));
             score2.setText(String.valueOf(fixture.awayGoals));
@@ -665,79 +678,34 @@ public final class MainActivity extends AppCompatActivity {
             score1.setText("");
             score2.setText("");
         }
-        String venueText = fixture.locationLine();
+        String venueText = fixture.locationLine(this);
         if (fixture.hasPenalties()) {
             venueText = venueText + " \u00b7 " + fixture.homePenalties + "\u2013"
-                    + fixture.awayPenalties + " pens";
+                    + fixture.awayPenalties + " " + getString(R.string.penalties_short);
         }
         venue.setText(venueText);
         card.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                addToCalendar(fixture);
+                openMatchDetail(fixture);
             }
         });
     }
 
-    // ── Dialogs ───────────────────────────────────────────────────────────────
+    // ── Dialogs & navigation ──────────────────────────────────────────────────
 
     private void showFavoritesDialog() {
-        final List<Team> teamList = teams;
-        if (teamList.isEmpty()) {
-            Toast.makeText(this, R.string.empty_favorites, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final String[] labels = new String[teamList.size()];
-        final boolean[] checked = new boolean[teamList.size()];
-        for (int i = 0; i < teamList.size(); i++) {
-            Team team = teamList.get(i);
-            String flag = FlagEmoji.forCode(team.code);
-            StringBuilder label = new StringBuilder();
-            if (!flag.isEmpty()) {
-                label.append(flag).append("  ");
+        FavoritesDialog.show(this, new Runnable() {
+            @Override
+            public void run() {
+                favorites = FavoriteStore.get(MainActivity.this);
+                render();
             }
-            label.append(team.name);
-            if (!team.group.isEmpty()) {
-                label.append("  \u00b7  ").append(team.group);
-            }
-            labels[i] = label.toString();
-            checked[i] = FavoriteStore.isTeamFavorite(favorites, team.code, team.name);
-        }
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.favorites_dialog_title)
-                .setMessage(R.string.favorites_dialog_hint)
-                .setMultiChoiceItems(labels, checked, new android.content.DialogInterface.OnMultiChoiceClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which, boolean isChecked) {
-                        checked[which] = isChecked;
-                    }
-                })
-                .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        Set<String> updated = new HashSet<>();
-                        for (int i = 0; i < teamList.size(); i++) {
-                            if (checked[i]) {
-                                Team team = teamList.get(i);
-                                updated.add(FavoriteStore.key(team.code, team.name));
-                            }
-                        }
-                        favorites = updated;
-                        FavoriteStore.save(MainActivity.this, favorites);
-                        render();
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        });
     }
 
-    private void showAboutDialog() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.about_title)
-                .setMessage(R.string.about_message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+    private void openMatchDetail(Fixture fixture) {
+        startActivity(MatchDetailActivity.createIntent(this, fixture));
     }
 
     // ── Actions ───────────────────────────────────────────────────────────────
@@ -753,11 +721,11 @@ public final class MainActivity extends AppCompatActivity {
         intent.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start);
         intent.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end);
         intent.putExtra(CalendarContract.Events.TITLE,
-                getString(R.string.calendar_event_title, fixture.matchTitle()));
-        intent.putExtra(CalendarContract.Events.EVENT_LOCATION, fixture.locationLine());
+                getString(R.string.calendar_event_title, fixture.matchTitle(this)));
+        intent.putExtra(CalendarContract.Events.EVENT_LOCATION, fixture.locationLine(this));
         intent.putExtra(CalendarContract.Events.DESCRIPTION,
                 getString(R.string.calendar_event_description,
-                        fixture.round, fixture.locationLine(), fixture.scoreTitle()));
+                        fixture.roundLabel(this), fixture.locationLine(this), fixture.scoreTitle(this)));
         intent.putExtra(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().getID());
         try {
             startActivity(intent);
@@ -769,8 +737,8 @@ public final class MainActivity extends AppCompatActivity {
     private void shareFixture(Fixture fixture) {
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
-        intent.putExtra(Intent.EXTRA_SUBJECT, fixture.matchTitle());
-        intent.putExtra(Intent.EXTRA_TEXT, fixture.shareText());
+        intent.putExtra(Intent.EXTRA_SUBJECT, fixture.matchTitle(this));
+        intent.putExtra(Intent.EXTRA_TEXT, fixture.shareText(this));
         try {
             startActivity(Intent.createChooser(intent, getString(R.string.action_share)));
         } catch (ActivityNotFoundException ignored) {
@@ -820,6 +788,7 @@ public final class MainActivity extends AppCompatActivity {
         private final View goalsPanel;
         private final LinearLayout goalsHomeColumn;
         private final LinearLayout goalsAwayColumn;
+        private final View detailsButton;
         private final View calendarButton;
         private final View shareButton;
 
@@ -837,26 +806,27 @@ public final class MainActivity extends AppCompatActivity {
             goalsPanel = itemView.findViewById(R.id.goalsPanel);
             goalsHomeColumn = itemView.findViewById(R.id.goalsHomeColumn);
             goalsAwayColumn = itemView.findViewById(R.id.goalsAwayColumn);
+            detailsButton = itemView.findViewById(R.id.detailsButton);
             calendarButton = itemView.findViewById(R.id.calendarButton);
             shareButton = itemView.findViewById(R.id.shareButton);
         }
 
         void bind(final Fixture fixture) {
-            round.setText(fixture.round.isEmpty() ? fixture.stageLabel : fixture.round);
+            round.setText(fixture.roundLabel(MainActivity.this));
             number.setText(fixture.number > 0 ? getString(R.string.match_number, fixture.number) : "");
-            homeTeam.setText(fixture.homeLabel());
-            awayTeam.setText(fixture.awayLabel());
+            homeTeam.setText(fixture.homeLabel(MainActivity.this));
+            awayTeam.setText(fixture.awayLabel(MainActivity.this));
 
             if (fixture.hasScore()) {
-                scoreChip.setText(fixture.scoreText());
+                scoreChip.setText(fixture.scoreText(MainActivity.this));
             } else if (fixture.isLive()) {
                 scoreChip.setText(R.string.hero_label_live);
             } else {
-                scoreChip.setText("vs");
+                scoreChip.setText(R.string.score_vs);
             }
             scoreChip.setVisibility(View.VISIBLE);
 
-            status.setText(fixture.statusLine());
+            status.setText(fixture.statusLine(MainActivity.this));
             if (fixture.isLive()) {
                 status.setTextColor(MaterialColors.getColor(status,
                         com.google.android.material.R.attr.colorPrimary));
@@ -866,7 +836,7 @@ public final class MainActivity extends AppCompatActivity {
                         com.google.android.material.R.attr.colorOnSurfaceVariant));
                 status.setTypeface(Typeface.DEFAULT);
             }
-            venue.setText(fixture.locationLine());
+            venue.setText(fixture.locationLine(MainActivity.this));
 
             boolean hasScorers = !fixture.homeScorers.isEmpty() || !fixture.awayScorers.isEmpty();
             boolean showGoals = fixture.isFinished() && hasScorers;
@@ -896,6 +866,18 @@ public final class MainActivity extends AppCompatActivity {
                 goalsSection.setVisibility(View.GONE);
             }
 
+            itemView.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openMatchDetail(fixture);
+                }
+            });
+            detailsButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openMatchDetail(fixture);
+                }
+            });
             calendarButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -924,7 +906,7 @@ public final class MainActivity extends AppCompatActivity {
             }
             for (GoalEvent goal : goals) {
                 TextView line = new TextView(MainActivity.this);
-                line.setText(goal.label());
+                line.setText(goal.label(MainActivity.this));
                 line.setTextSize(12);
                 line.setGravity(gravity);
                 line.setTextColor(MaterialColors.getColor(line,
