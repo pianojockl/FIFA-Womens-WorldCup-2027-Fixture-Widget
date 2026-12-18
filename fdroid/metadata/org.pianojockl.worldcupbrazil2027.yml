@@ -1,0 +1,39 @@
+Categories:
+  - Sports & Health
+License: MIT
+AuthorName: pianojockl
+SourceCode: https://github.com/pianojockl/FIFA-Womens-WorldCup-2027-Fixture-Widget
+IssueTracker: https://github.com/pianojockl/FIFA-Womens-WorldCup-2027-Fixture-Widget/issues
+
+AutoName: Women's World Cup 2027
+Summary: Women's World Cup 2027 fixtures and widgets
+Description: |-
+  Women's World Cup 2027 Fixtures Widget shows the FIFA Women's World
+  Cup Brazil 2027 fixture list with group tables, knockout bracket,
+  favorite-team filter, calendar integration and home-screen widgets.
+
+  The app refreshes from a public JSON schedule snapshot generated from
+  FIFA's public match data and falls back to bundled data when offline.
+
+  This is an unofficial fan app. It is not affiliated with, endorsed by,
+  or sponsored by FIFA, the tournament organizers, or any football
+  federation.
+
+  It contains no ads, no analytics, no account system, and no proprietary
+  SDKs.
+
+RepoType: git
+Repo: https://github.com/pianojockl/FIFA-Womens-WorldCup-2027-Fixture-Widget.git
+
+Builds:
+  - versionName: 0.2.0
+    versionCode: 4
+    commit: v0.2.0
+    subdir: .
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.2.0
+CurrentVersionCode: 4

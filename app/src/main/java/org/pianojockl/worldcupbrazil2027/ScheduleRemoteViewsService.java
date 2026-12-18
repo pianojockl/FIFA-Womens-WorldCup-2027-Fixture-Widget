@@ -1,4 +1,4 @@
-package com.dasp.worldcup2026;
+package org.pianojockl.worldcupbrazil2027;
 
 import android.content.Context;
 import android.content.Intent;

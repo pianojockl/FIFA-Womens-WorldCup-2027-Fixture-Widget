@@ -1,4 +1,4 @@
-package com.dasp.worldcup2026;
+package org.pianojockl.worldcupbrazil2027;
 
 import android.app.job.JobParameters;
 import android.app.job.JobService;
@@ -10,11 +10,12 @@ public final class WorldCupUpdateJobService extends JobService {
             @Override
             public void run() {
                 boolean shouldReschedule = false;
+                FixtureRepository repository = new FixtureRepository(WorldCupUpdateJobService.this);
                 try {
-                    new FixtureRepository(WorldCupUpdateJobService.this).refreshIfStale();
+                    repository.refreshIfStale();
                 } catch (Exception exception) {
                     shouldReschedule = true;
-                    new FixtureRepository(WorldCupUpdateJobService.this).saveError(exception.getMessage());
+                    repository.saveError(exception.getMessage());
                 }
                 jobFinished(params, shouldReschedule);
             }

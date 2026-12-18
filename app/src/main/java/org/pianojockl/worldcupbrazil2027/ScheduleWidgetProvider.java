@@ -1,4 +1,4 @@
-package com.dasp.worldcup2026;
+package org.pianojockl.worldcupbrazil2027;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -48,5 +48,4 @@ public final class ScheduleWidgetProvider extends AppWidgetProvider {
         manager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_schedule_list);
         manager.updateAppWidget(appWidgetId, views);
     }
-
 }

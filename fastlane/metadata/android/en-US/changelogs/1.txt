@@ -1,1 +1,0 @@
-Initial release with 2026 football fixtures, daily openfootball updates, bundled fallback data, and home-screen widgets.

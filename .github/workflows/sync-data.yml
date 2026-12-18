@@ -1,0 +1,62 @@
+name: Sync World Cup 2027 data
+
+on:
+  schedule:
+    # Regular refresh all year round (every 6 hours).
+    - cron: "17 */6 * * *"
+    # During the tournament window (23 June - 25 July 2027) refresh every 30 minutes.
+    - cron: "*/30 * 23-30 6 *"
+    - cron: "*/30 * 1-25 7 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-worldcup-2027-data
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch fixtures and results from FIFA
+        run: python3 scripts/fetch_fifa.py
+
+      - name: Validate generated data
+        run: |
+          python3 - <<'PY'
+          import json
+          with open("app/src/main/assets/worldcup_2027.json", encoding="utf-8") as fh:
+              data = json.load(fh)
+          matches = data.get("matches", [])
+          if len(matches) != 64:
+              raise SystemExit(f"Expected 64 matches, found {len(matches)}")
+          print(f"Synced {len(matches)} matches, {len(data.get('teams', []))} teams, updated={data.get('updated')}")
+          PY
+
+      - name: Commit and push changes
+        run: |
+          if git diff --quiet -- app/src/main/assets/worldcup_2027.json && ! git ls-files --error-unmatch app/src/main/assets/worldcup_2027.json >/dev/null 2>&1; then
+            git add app/src/main/assets/worldcup_2027.json
+          fi
+          if git diff --cached --quiet && git diff --quiet -- app/src/main/assets/worldcup_2027.json; then
+            echo "No schedule changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/worldcup_2027.json
+          git commit -m "chore(data): sync FIFA Women's World Cup 2027 schedule"
+          git push origin HEAD:main

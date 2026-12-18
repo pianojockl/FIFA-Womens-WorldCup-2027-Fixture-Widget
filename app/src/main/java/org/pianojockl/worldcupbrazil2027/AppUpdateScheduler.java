@@ -1,4 +1,4 @@
-package com.dasp.worldcup2026;
+package org.pianojockl.worldcupbrazil2027;
 
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
@@ -7,7 +7,8 @@ import android.content.Context;
 import android.os.Build;
 
 final class AppUpdateScheduler {
-    private static final int JOB_ID = 20260206;
+    private static final int JOB_ID = 20270624;
+    private static final long MIN_PERIODIC_MS = 15L * 60L * 1000L;
 
     private AppUpdateScheduler() {
     }
@@ -18,12 +19,13 @@ final class AppUpdateScheduler {
             return;
         }
 
+        long interval = Math.max(MIN_PERIODIC_MS, FixtureRepository.updateIntervalMs());
         JobInfo.Builder builder = new JobInfo.Builder(
                 JOB_ID,
                 new ComponentName(context, WorldCupUpdateJobService.class)
         )
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(FixtureRepository.UPDATE_INTERVAL_MS)
+                .setPeriodic(interval)
                 .setPersisted(false);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

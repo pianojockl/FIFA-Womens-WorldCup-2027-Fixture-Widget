@@ -12,3 +12,4 @@ captures/
 local.properties
 app/build/
 .tools/
+__pycache__/

@@ -1,0 +1,1 @@
+Initial release for the FIFA Women's World Cup Brazil 2027: next-match countdown, fixture list, group standings, knockout bracket, favorite teams, calendar and share actions, dark mode, widgets, and automatic schedule sync from FIFA's public match data.

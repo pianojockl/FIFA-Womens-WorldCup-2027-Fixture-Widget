@@ -1,5 +1,80 @@
 <resources>
-    <string name="app_name">2026 Football Fixtures Widget</string>
-    <string name="widget_schedule_name">2026 Football Schedule</string>
-    <string name="widget_score_name">2026 Football Scores</string>
+    <string name="app_name">Women\'s World Cup 2027</string>
+    <string name="toolbar_title">Women\'s World Cup</string>
+    <string name="toolbar_subtitle">Brazil 2027</string>
+    <string name="widget_schedule_name">Women\'s World Cup 2027 Schedule</string>
+    <string name="widget_score_name">Women\'s World Cup 2027 Next Match</string>
+
+    <string name="filter_all">All</string>
+    <string name="filter_groups">Groups</string>
+    <string name="filter_results">Results</string>
+    <string name="filter_bracket">Bracket</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_favorites_short">★ Teams</string>
+
+    <string name="hide_finished">Hide finished</string>
+    <string name="sort_newest">\u2b06 Newest first</string>
+    <string name="sort_oldest">\u2b07 Oldest first</string>
+
+    <string name="menu_refresh">Refresh</string>
+    <string name="menu_favorites">Favorite teams</string>
+    <string name="menu_about">About</string>
+
+    <string name="hero_label_next">NEXT MATCH</string>
+    <string name="hero_label_live">LIVE NOW</string>
+    <string name="hero_label_finished">FULL TIME</string>
+    <string name="hero_label_tbd">FIXTURE</string>
+    <string name="hero_starting_soon">Starting soon</string>
+
+    <string name="action_calendar">Calendar</string>
+    <string name="action_share">Share</string>
+    <string name="action_goals">Goals</string>
+
+    <string name="empty_no_matches">No fixtures match this view yet.</string>
+    <string name="empty_results">No results yet. The tournament kicks off on 24 June 2027.</string>
+    <string name="empty_favorites">No favorite teams selected yet.\nTap the star in the toolbar to pick teams.</string>
+    <string name="empty_groups">Group tables will appear once the schedule is available.</string>
+    <string name="empty_bracket">The knockout bracket will appear once the schedule is available.</string>
+
+    <string name="status_downloading">Downloading latest schedule\u2026</string>
+    <string name="status_bundled">Bundled schedule \u00b7 online updates run automatically</string>
+    <string name="toast_updated">Schedule updated</string>
+    <string name="toast_update_failed">Update failed: %1$s</string>
+    <string name="toast_no_calendar">No calendar app found</string>
+
+    <string name="favorites_dialog_title">Favorite teams</string>
+    <string name="favorites_dialog_hint">Pick teams to highlight and filter fixtures.</string>
+
+    <string name="about_title">About</string>
+    <string name="about_message">Unofficial fan app for the FIFA Women\'s World Cup Brazil 2027 (24 June – 25 July 2027).\n\nFixtures, venues and results are fetched from FIFA\'s public match data by a GitHub Actions job and bundled for offline use, with a daily refresh from GitHub.\n\nNot affiliated with, endorsed by, or sponsored by FIFA, the tournament organisers, or any football federation.</string>
+
+    <string name="widget_title">Women\'s World Cup 2027</string>
+    <string name="widget_score_title">Next match</string>
+    <string name="widget_empty">Open app to refresh</string>
+    <string name="widget_scores_unavailable">Schedule unavailable</string>
+    <string name="widget_refresh_symbol">\u21bb</string>
+
+    <string name="group_qualify_note">Top 2 advance</string>
+    <string name="group_header_team">Team</string>
+    <string name="group_header_played">MP</string>
+    <string name="group_header_won">W</string>
+    <string name="group_header_drawn">D</string>
+    <string name="group_header_lost">L</string>
+    <string name="group_header_gd">GD</string>
+    <string name="group_header_pts">Pts</string>
+
+    <string name="match_number">Match %1$d</string>
+    <string name="round_quarter">Quarter-finals</string>
+    <string name="round_semi">Semi-finals</string>
+    <string name="round_final">Final</string>
+    <string name="round_third">Third place</string>
+    <string name="round_r16">Round of 16</string>
+    <string name="bracket_column_final">Final</string>
+    <string name="bracket_column_third">Third place</string>
+
+    <string name="share_match_text">%1$s — %2$s\n%3$s\n%4$s</string>
+    <string name="calendar_event_title">%1$s — Women\'s World Cup 2027</string>
+    <string name="calendar_event_description">%1$s\n%2$s\n%3$s</string>
+    <string name="status_last_error">Using cached schedule. Last update failed.</string>
+    <string name="status_updated">Updated %1$s</string>
 </resources>

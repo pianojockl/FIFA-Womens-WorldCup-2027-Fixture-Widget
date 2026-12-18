@@ -1,4 +1,4 @@
-package com.dasp.worldcup2026;
+package org.pianojockl.worldcupbrazil2027;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -23,8 +23,8 @@ public final class ScoreWidgetProvider extends AppWidgetProvider {
         Fixture fixture = selectFixture(repository.cachedFixtures());
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_score);
         if (fixture == null) {
-            views.setTextViewText(R.id.score_match, "Open app to refresh");
-            views.setTextViewText(R.id.score_status, "Bundled schedule unavailable");
+            views.setTextViewText(R.id.score_match, context.getString(R.string.widget_empty));
+            views.setTextViewText(R.id.score_status, context.getString(R.string.widget_scores_unavailable));
         } else {
             views.setTextViewText(R.id.score_match, fixture.scoreTitle());
             views.setTextViewText(R.id.score_status, fixture.statusLine());
@@ -70,10 +70,12 @@ public final class ScoreWidgetProvider extends AppWidgetProvider {
                 nextUpcoming = fixture;
             }
         }
+        if (nextUpcoming != null) {
+            return nextUpcoming;
+        }
         if (latestFinished != null) {
             return latestFinished;
         }
-        return nextUpcoming == null ? fixtures.get(0) : nextUpcoming;
+        return fixtures.get(0);
     }
-
 }

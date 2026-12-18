@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FIFAWorldCup2026FixtureWidget"
+rootProject.name = "FIFAWorldCup2027FixtureWidget"
 include ":app"
