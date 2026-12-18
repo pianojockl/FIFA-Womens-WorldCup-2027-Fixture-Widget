@@ -1,0 +1,1 @@
+Fixes the favorite-teams dialog so the team list actually appears: it now uses a custom scrollable checkbox list instead of an alert message plus list. Restores the favorite star to the top toolbar, keeps the favorite stars and tapping in the Groups view, and makes the toolbar star and refresh icons visible in dark mode.
