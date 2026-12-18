@@ -704,6 +704,24 @@ public final class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void toggleFavorite(TeamStanding team) {
+        if (team.code == null || team.code.trim().isEmpty()) {
+            return;
+        }
+        Set<String> current = FavoriteStore.get(this);
+        String key = FavoriteStore.key(team.code, team.name);
+        boolean removed = current.remove(key);
+        if (!removed) {
+            current.add(key);
+        }
+        favorites = current;
+        FavoriteStore.save(this, favorites);
+        Toast.makeText(this,
+                removed ? R.string.toast_favorite_removed : R.string.toast_favorite_added,
+                Toast.LENGTH_SHORT).show();
+        render();
+    }
+
     private void openMatchDetail(Fixture fixture) {
         startActivity(MatchDetailActivity.createIntent(this, fixture));
     }
@@ -972,9 +990,20 @@ public final class MainActivity extends AppCompatActivity {
                 View bar = row.findViewById(R.id.standingBar);
 
                 rankView.setText(String.valueOf(rank));
+                boolean canFavorite = team.code != null && !team.code.trim().isEmpty();
+                final boolean isFavorite = FavoriteStore.isTeamFavorite(favorites, team.code, team.name);
+                String star = canFavorite ? (isFavorite ? "\u2605 " : "\u2606 ") : "";
                 String flag = FlagEmoji.forCode(team.code);
-                String label = flag.isEmpty() ? team.name : flag + "  " + team.name;
+                String label = star + (flag.isEmpty() ? team.name : flag + "  " + team.name);
                 teamView.setText(label);
+                row.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (canFavorite) {
+                            toggleFavorite(team);
+                        }
+                    }
+                });
                 teamView.setTypeface(rank <= 2 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
                 mpView.setText(String.valueOf(team.played));
                 wView.setText(String.valueOf(team.won));

@@ -5,7 +5,7 @@
         android:id="@+id/action_favorites"
         android:icon="@drawable/ic_star"
         android:title="@string/menu_favorites"
-        app:showAsAction="always" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_refresh"
         android:icon="@drawable/ic_refresh"

@@ -1,0 +1,1 @@
+Makes favorite-team selection easier: Favorite teams is now a labeled item in the ⋮ overflow menu, and tapping a team row in the Groups view toggles a favorite star. Updates the empty-favorites hint accordingly.

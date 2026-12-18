@@ -12,7 +12,7 @@ This is an unofficial fan app. It is not affiliated with, endorsed by, or sponso
 - Match details screen with lineups (formation, starting XI, substitutes), cards, substitutions, possession, attendance, weather and referee
 - Group tables with the top two qualification positions highlighted
 - Knockout bracket (Round of 16 through the Final and third-place match)
-- Favorite teams, persisted locally and usable as a filter
+- Favorite teams, persisted locally and usable as a filter (from the ⋮ menu or by tapping a team in Groups view)
 - Add a match to the device calendar or share it
 - Light and dark theme, plus German and English with a per-app language setting
 - Settings screen for language, appearance, hide-finished default and favorite teams

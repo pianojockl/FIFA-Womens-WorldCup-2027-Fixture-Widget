@@ -34,7 +34,7 @@
 
     <string name="empty_no_matches">No fixtures match this view yet.</string>
     <string name="empty_results">No results yet. The tournament kicks off on 24 June 2027.</string>
-    <string name="empty_favorites">No favorite teams selected yet.\nTap the star in the toolbar to pick teams.</string>
+    <string name="empty_favorites">No favorite teams selected yet.\nChoose Favorite teams from the ⋮ menu, or tap a team in Groups view.</string>
     <string name="empty_groups">Group tables will appear once the schedule is available.</string>
     <string name="empty_bracket">The knockout bracket will appear once the schedule is available.</string>
 
@@ -48,6 +48,8 @@
 
     <string name="favorites_dialog_title">Favorite teams</string>
     <string name="favorites_dialog_hint">Pick teams to highlight and filter fixtures.</string>
+    <string name="toast_favorite_added">Added to favorites</string>
+    <string name="toast_favorite_removed">Removed from favorites</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_language_title">Language</string>

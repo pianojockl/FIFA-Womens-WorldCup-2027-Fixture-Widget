@@ -34,7 +34,7 @@
 
     <string name="empty_no_matches">Noch keine Spiele in dieser Ansicht.</string>
     <string name="empty_results">Noch keine Ergebnisse. Das Turnier beginnt am 24. Juni 2027.</string>
-    <string name="empty_favorites">Noch keine Lieblingsteams ausgewählt.\nTippe auf den Stern in der Leiste, um Teams auszuwählen.</string>
+    <string name="empty_favorites">Noch keine Lieblingsteams ausgewählt.\nWähle Lieblingsteams im ⋮-Menü oder tippe in der Gruppenansicht auf ein Team.</string>
     <string name="empty_groups">Die Gruppentabellen erscheinen, sobald der Spielplan verfügbar ist.</string>
     <string name="empty_bracket">Der K.-o.-Baum erscheint, sobald der Spielplan verfügbar ist.</string>
 
@@ -48,6 +48,8 @@
 
     <string name="favorites_dialog_title">Lieblingsteams</string>
     <string name="favorites_dialog_hint">Wähle Teams zum Hervorheben und Filtern der Spiele.</string>
+    <string name="toast_favorite_added">Zu Lieblingsteams hinzugefügt</string>
+    <string name="toast_favorite_removed">Aus Lieblingsteams entfernt</string>
 
     <string name="settings_title">Einstellungen</string>
     <string name="settings_language_title">Sprache</string>
