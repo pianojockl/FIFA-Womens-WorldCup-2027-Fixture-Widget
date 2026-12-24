@@ -47,19 +47,30 @@ The bundled schedule is derived from FIFA's public match data. See `THIRD_PARTY_
 - Boot completed: used to reschedule the background update job
 - Calendar and share actions use standard Android intents and require no app permissions
 
+## APK herunterladen
+
+Nach jedem grünen Build auf `main` wird ein minifizierter Release-Build
+(R8 + Resource-Shrinking) als Rolling Release `latest` aktualisiert:
+
+**[worldcup2027.apk herunterladen](https://github.com/pianojockl/FIFA-Womens-WorldCup-2027-Fixture-Widget/releases/download/latest/worldcup2027.apk)**
+
+- Signiert mit dem CI-Debug-Keystore, damit Test-APKs über bestehende
+  Installationen aktualisieren.
+- `worldcup2027-<version>.apk` und `mapping.txt.gz` liegen ebenfalls im Release.
+- Installation: Datei aufs Gerät kopieren und öffnen, oder
+  `adb install -r worldcup2027.apk`.
+
 ## Build
 
-Open the folder in Android Studio, or with JDK 17 and the Android SDK installed run:
+Mit JDK 17/21 und installiertem Android SDK (minSdk 23, compileSdk 35):
 
 ```bash
-./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease testDebugUnitTest lintDebug
 ```
 
-GitHub Actions builds the debug APK on pushes and pull requests. Tapping "Run workflow" manually, or pushing a `v*` tag, also builds an unsigned release APK:
-
-```text
-app/build/outputs/apk/release/app-release-unsigned.apk
-```
+GitHub Actions baut, testet und lintet jeden Push. Jeder grüne Build auf
+`main` aktualisiert das Rolling Release `latest`; Tags (`v*`) erzeugen ein
+versioniertes Release mit versionierter APK und Mapping.
 
 ## Updating The Bundled Schedule
 
